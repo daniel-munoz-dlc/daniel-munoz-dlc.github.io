@@ -292,6 +292,11 @@
     border-radius: 2px;
   }
 
+  .project-media { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.6rem; align-items: start; }
+  .project-img img { display: block; width: 100%; height: auto; border-radius: 3px; }
+  .project-links { margin-top: 1.1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .project-links .btn { font-size: 0.8rem; padding: 0.45rem 1rem; }
+
   /* ── FORMACIÓN ── */
   .edu-entry {
     display: grid;
@@ -416,6 +421,7 @@
     .edu-entry, .exp-entry { grid-template-columns: 1fr; gap: 0.4rem; }
     nav .nav-links { display: none; }
     .contact-section { flex-direction: column; }
+    .project-media { grid-template-columns: 1fr; gap: 1.1rem; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -519,18 +525,25 @@
     </div>
     <div class="projects-list">
 
-      <div class="project-card">
-        <div class="project-top">
-          <h3><span data-en="Habitat suitability analysis of the loggerhead sea turtle (&lt;em&gt;Caretta caretta&lt;/em&gt;) in the Mediterranean">Análisis de idoneidad del hábitat de la tortuga boba (<em>Caretta caretta</em>) en el Mediterráneo</span></h3>
-          <span class="project-status status-wip"><span data-en="In progress">En desarrollo</span></span>
-        </div>
-        <p><span data-en="Geospatial big data project combining loggerhead turtle distribution data with chlorophyll-a indices derived from satellite imagery as a water-quality indicator. Exploratory analysis of environmental factors to model habitat suitability zones across the Mediterranean.">Proyecto de big data geoespacial que combina datos de distribución de tortuga boba con índices de clorofila-a derivados de imágenes de satélite como indicador de calidad del agua. Análisis exploratorio de factores ambientales para modelar zonas de idoneidad de hábitat en el Mediterráneo.</span></p>
-        <div class="project-techs">
-          <span class="tech-pill">Python</span>
-          <span class="tech-pill">Google Earth Engine</span>
-          <span class="tech-pill">Sentinel-2</span>
-          <span class="tech-pill"><span data-en="Spatial analysis">Análisis espacial</span></span>
-          <span class="tech-pill"><span data-en="Chlorophyll-a">Clorofila-a</span></span>
+      <div class="project-card project-media">
+        <div class="project-img"><span data-en="&lt;img src=&quot;https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/img/compartir-en.jpg&quot; width=&quot;1200&quot; height=&quot;630&quot; loading=&quot;lazy&quot; alt=&quot;Loggerhead turtle over a map of seabed relief in the western Mediterranean, with the title, the short answer and the data used.&quot;&gt;"><img src="https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/img/compartir-es.jpg" width="1200" height="630" loading="lazy" alt="Tortuga boba sobre un mapa del relieve marino del Mediterráneo occidental, con el título, la respuesta corta y los datos usados."></span></div>
+        <div>
+          <div class="project-top">
+            <h3><span data-en="Do turtles follow the food?">¿Siguen las tortugas a la comida?</span></h3>
+            <span class="project-status status-done"><span data-en="First version">Primera versión</span></span>
+          </div>
+          <p><span data-en="I compare satellite positions of 11 juvenile loggerhead turtles in the western Mediterranean with ocean chlorophyll, an indirect clue to where food may be. They tended to use waters with more chlorophyll, but the result is inconclusive: there may still be no effect.">Comparo las posiciones por satélite de 11 tortugas bobas juveniles del Mediterráneo occidental con la clorofila del mar, una pista indirecta de dónde puede haber alimento. Tendieron a usar aguas con más clorofila, pero el resultado no es concluyente: todavía podría no haber efecto.</span></p>
+          <div class="project-techs">
+            <span class="tech-pill">Python</span>
+            <span class="tech-pill">R</span>
+            <span class="tech-pill">Copernicus Marine</span>
+            <span class="tech-pill"><span data-en="Spatial analysis">Análisis espacial</span></span>
+            <span class="tech-pill"><span data-en="Chlorophyll-a">Clorofila-a</span></span>
+          </div>
+          <div class="project-links">
+            <span data-en="&lt;a href=&quot;https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/en/index.html&quot; class=&quot;btn btn-primary&quot;&gt;View website&lt;/a&gt;"><a href="https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/es/index.html" class="btn btn-primary">Ver la web</a></span>
+            <a href="https://github.com/daniel-munoz-dlc/tortuga-boba-habitat" class="btn btn-outline"><span data-en="Code on GitHub">Código en GitHub</span></a>
+          </div>
         </div>
       </div>
 
