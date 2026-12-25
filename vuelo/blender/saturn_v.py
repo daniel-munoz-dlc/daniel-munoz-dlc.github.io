@@ -1,4 +1,5 @@
-"""Modela y anima el Saturn V y el satélite del fondo, desde cero (fase 1: boceto con formas simples).
+"""Modela y anima el Saturn V y el satélite del fondo, desde cero con formas simples.
+La página lo dibuja como un plano: usa la forma y el nombre de cada material, no su color.
 
 Lee: nada (sin modelos ni texturas descargados).
 Escribe: vuelo/modelo/vuelo.glb
@@ -56,12 +57,12 @@ def material(nombre, h, luz=0):
     return m
 
 
-NOMBRES = ["blanco", "negro", "metal", "tobera", "fuego", "hidrogeno", "torre", "hormigon", "panel", "oro", "verde"]
+NOMBRES = ["blanco", "negro", "metal", "tobera", "fuego", "hidrogeno", "torre", "hormigon", "panel", "oro"]
 MATS = [material("blanco", "F1F0EA"), material("negro", "20272E"), material("metal", "A9B4BA"),
         material("tobera", "5A5F63"), material("fuego", "FFB347", 1), material("hidrogeno", "A9D8F0", 1),
         material("torre", "B5482F"), material("hormigon", "B9BDB8"), material("panel", "24508A"),
-        material("oro", "D9A441"), material("verde", "7E9A5C")]
-B, N, M, T, F, J, TO, HO, P, O, V = range(11)
+        material("oro", "D9A441")]
+B, N, M, T, F, J, TO, HO, P, O = range(10)
 
 
 def tronco(perfil, color, n=32, c=(0, 0), tapas=True):
@@ -138,7 +139,7 @@ for k in range(4):
     a = math.pi / 4 + k * math.pi / 2
     x, y = math.cos(a), math.sin(a)
     piezas.append(tobera(x * 4.62, y * 4.62, 3.6, 1.85, -c + 3.6))
-    piezas.append(tronco([(-c + 1.6, 1.95), (-c + 9.5, .25)], B, 12, (x * 4.75, y * 4.75)))
+    piezas.append(tronco([(-c + 1.6, 1.95), (-c + 9.5, .25)], B, 20, (x * 4.75, y * 4.75)))
     dx, dy = -y * .12, x * .12
     r0, r1 = R1, ALETAS
     v = [(x * r + s * dx, y * r + s * dy, zz) for s in (-1, 1) for r, zz in
@@ -212,7 +213,7 @@ csm = objeto("csm", [tronco([(-c, RS), (zc - .5, RS), (zc, RS)], lambda i, k: M 
 # --- Torre de escape
 h = H["les"]
 c = h / 2
-piezas = [tronco([(-c + 3, .33), (c - 1, .33), (c, .05)], B, 12), tronco([(-c + 3, .6), (-c + 3.5, .33)], B, 12)]
+piezas = [tronco([(-c + 3, .33), (c - 1, .33), (c, .05)], B, 20), tronco([(-c + 3, .6), (-c + 3.5, .33)], B, 20)]
 for k in range(4):
     a = math.pi / 4 + k * math.pi / 2
     x, y = math.cos(a), math.sin(a)
@@ -227,7 +228,7 @@ SAT0 = Z["sla_baja"] + 2.9
 sat = objeto("sat", [caja(-1, 1, -1, 1, -1.5, 1.5, O), caja(-1.04, 1.04, -1.04, 1.04, -.2, .25, B),
                      tronco([(1.5, .72), (2.7, .72), (3.1, .82)], N, 20),
                      tronco([(3.11, .6), (3.12, .6)], P, 20),
-                     tronco([(-1.9, .1), (-1.5, .1)], M, 8), tronco([(-2.2, .55), (-1.9, .15)], M, 16)], (0, 0, SAT0))
+                     tronco([(-1.9, .1), (-1.5, .1)], M, 20), tronco([(-2.2, .55), (-1.9, .15)], M, 20)], (0, 0, SAT0))
 alas = []
 for s in (1, -1):
     padre = sat
@@ -240,7 +241,7 @@ for s in (1, -1):
         padre, pos = o, (s * 2.0, 0, 0)
 
 # --- Torre de lanzamiento y plataforma, muy simples
-suelo = objeto("suelo", [caja(-20, 24, -20, 20, -14, -4, HO), tronco([(-30, 4500), (-14, 4500)], V, 48)])
+suelo = objeto("suelo", [caja(-20, 24, -20, 20, -14, -4, HO)])
 torre = [caja(14, 22, -5, 5, z0, z0 + .8, TO) for z0 in range(-5, 112, 9)]
 torre += [caja(x, x + 1, y, y + 1, -5.5, 112, TO) for x in (14, 21) for y in (-5, 4)]
 torre += [caja(5.6, 14, -.8, .8, zz, zz + 1.4, TO) for zz in (38, 60, 82)] + [caja(17.2, 18.8, -1, 1, 112, 122, TO)]

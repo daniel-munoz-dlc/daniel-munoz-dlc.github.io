@@ -1,9 +1,9 @@
-"""Dibuja la Tierra ilustrada del fondo: una lámina del mundo y otra, más fina, del Mediterráneo.
+"""Prepara la Tierra del fondo: una lámina del mundo y otra, más fina, del Mediterráneo.
 
 Lee: world_map.gpkg, el mapa que trae QGIS (Natural Earth, dominio público). Capa countries.
 Escribe: vuelo/img/tierra.webp y vuelo/img/mediterraneo.webp.
 Uso: python vuelo/blender/tierra.py "<ruta de world_map.gpkg>"
-Los colores de la tierra son una ilustración, no datos de satélite.
+Tierra en blanco y mar en negro, con el borde suavizado: la página traza la costa donde vale la mitad.
 """
 import sqlite3
 import struct
@@ -45,16 +45,7 @@ def leer(ruta):
         yield iso, anillos(g, 8 + borde)[0]
 
 
-def color(h):
-    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
-
-
-def suave(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
-
-
-def lamina(paises, oeste, este, sur, norte, ancho, archivo):
+def lamina(paises, oeste, este, sur, norte, ancho, borde, archivo):
     alto = round(ancho * (norte - sur) / (este - oeste))
     k = 2  # se dibuja al doble y se reduce, para que la costa no tenga dientes
     tierra = Image.new("L", (ancho * k, alto * k))
@@ -65,32 +56,12 @@ def lamina(paises, oeste, este, sur, norte, ancho, archivo):
                                  (norte - xy[:, 1]) / (norte - sur) * alto * k])
             if len(q) > 2:
                 d.polygon([tuple(v) for v in q], fill=0 if hueco else 255)
-    tierra = tierra.resize((ancho, alto), Image.LANCZOS)
-    m = np.asarray(tierra, float)[..., None] / 255
-    grado = ancho / (este - oeste)
-    halo = np.asarray(tierra.filter(ImageFilter.GaussianBlur(1.1 * grado)), float)[..., None] / 255
-
-    lon = np.linspace(oeste, este, ancho)[None, :]
-    lat = np.linspace(norte, sur, alto)[:, None]
-    onda = 2.2 * np.sin(np.radians(lon * 7)) + 1.4 * np.sin(np.radians(lon * 17 + lat * 9))
-    a = lat + onda
-    capa = lambda x: (np.broadcast_to(x, (alto, ancho)))[..., None]
-    # franjas de color por latitud; el Sáhara y Arabia, en ocre
-    seco = suave(12, 18, a) * (1 - suave(31, 36, a)) * suave(-22, -16, lon) * (1 - suave(58, 72, lon))
-    seco = np.maximum(seco, .75 * suave(-34, -29, a) * (1 - suave(-22, -17, a)) * suave(112, 118, lon) * (1 - suave(143, 150, lon)))
-    templado = suave(33, 47, np.abs(a))
-    frio = suave(56, 68, np.abs(a))
-    hielo = np.maximum(suave(-62, -66, a), suave(60, 64, a) * suave(-58, -52, lon) * (1 - suave(-31, -25, lon)))
-    t = color("8FA35A") * np.ones((alto, ancho, 1))
-    for peso, tono in ((templado, "5F9468"), (frio, "8FAF9C"), (seco, "DDB877"), (hielo, "EEF5F5")):
-        t += (color(tono) - t) * capa(peso)
-    mar = color("0D5262") + (color("3A9DA8") - color("0D5262")) * np.clip(halo * 1.5, 0, 1)
-    img = Image.fromarray(np.uint8(np.clip(mar * (1 - m) + t * m, 0, 255)))
-    img.save(SALIDA / archivo, quality=82, method=6)
-    print(archivo, img.size, (SALIDA / archivo).stat().st_size // 1024, "KB")
+    tierra = tierra.resize((ancho, alto), Image.LANCZOS).filter(ImageFilter.GaussianBlur(borde))
+    tierra.convert("RGB").save(SALIDA / archivo, quality=90, method=6)
+    print(archivo, tierra.size, (SALIDA / archivo).stat().st_size // 1024, "KB")
 
 
 if __name__ == "__main__":
     mundo = list(leer(sys.argv[1]))
-    lamina(mundo, -180, 180, -90, 90, 2048, "tierra.webp")
-    lamina(mundo, -25, 50, 20, 60, 2048, "mediterraneo.webp")
+    lamina(mundo, -180, 180, -90, 90, 4096, 1.6, "tierra.webp")
+    lamina(mundo, -25, 50, 20, 60, 3000, 2.2, "mediterraneo.webp")

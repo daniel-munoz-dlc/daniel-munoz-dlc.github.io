@@ -1,6 +1,6 @@
 // Fondo del despegue. La posición del scroll decide el instante T de la secuencia (0 a 9), así que funciona
 // igual hacia delante y hacia atrás. Las piezas y su animación vienen de Blender (blender/saturn_v.py); aquí
-// se ponen la cámara, el cielo, la Tierra y el reparto por la página. Es una ilustración: no representa datos.
+// se ponen la cámara, la Tierra, el dibujo de líneas y el reparto por la página. Es una ilustración: no representa datos.
 const raiz = document.documentElement;
 const caja = document.getElementById('vuelo');
 const boton = document.querySelector('.vuelo-boton');
@@ -47,8 +47,9 @@ const CAMARA = [
 const SIGUE = [[5.3, 0], [5.8, 1]]; // la cámara pasa del cohete al satélite
 const ALTURA = [[0.03, 0], [0.3, 45], [0.6, 330], [1, 1700]];
 const CIELO = [ // arriba (rgb), abajo (rgb), estrellas
-  [0, 0.56, 0.77, 0.85, 0.94, 0.965, 0.965, 0], [0.9, 0.27, 0.55, 0.68, 0.8, 0.9, 0.93, 0],
-  [1.8, 0.09, 0.22, 0.31, 0.42, 0.68, 0.77, 0.1], [2.8, 0.045, 0.09, 0.13, 0.08, 0.2, 0.28, 0.9], [4, 0.04, 0.08, 0.115, 0.055, 0.105, 0.15, 1]];
+  [0, 0.031, 0.075, 0.135, 0.05, 0.115, 0.195, 0], [4, 0.018, 0.045, 0.086, 0.024, 0.06, 0.11, 0.45]];
+const LINEA = '#dce8f1'; const TENUE = '#5f7d95'; const ACENTO = '#ff9d5c'; // el acento, solo para la llama y el satélite
+const COTAS = [0, 42.65, 47.63, 72.68, 85.67, 94.21, 100.46, 110.62]; // separaciones y puntas, en metros (blender/MEDIDAS.md)
 // Tierra: distancia al centro (radios, exagerada), altura del horizonte en pantalla (grados) y cuánto mira hacia el norte (grados)
 const TIERRA = [[0.6, 1.05, -34, 0], [1.3, 1.06, -13, 0], [3, 1.12, -10, 0], [5, 1.18, -8, 0], [6.9, 1.25, -6, 0], [8.2, 1.5, 11, 18], [9, 1.5, 13, 18]];
 // Órbita: 50° de inclinación, como el Skylab. Sale de Florida y, una vuelta y cuarto después, cruza el Mediterráneo hacia el sur.
@@ -76,6 +77,8 @@ function medir() {
     const m = 0.32 * (innerHeight + g);
     puntos.push([s - Math.min(m, 0.42 * previo), FASES[i][0]], [s + Math.min(m, 0.42 * sig), FASES[i][1]]);
   });
+  // en pantallas muy altas el último hueco se saldría de la página: se encoge todo para que quepa el final
+  const k = Math.min(1, 0.94 * fin / puntos.at(-1)[0]); puntos.forEach((x) => { x[0] *= k; });
   puntos.push([fin, 9]);
 }
 function instante() {
@@ -98,6 +101,8 @@ function zona(t, W, H) {
 async function crear() {
   const THREE = await import('three');
   const { GLTFLoader } = await import('./vendor/three/loaders/GLTFLoader.js');
+  const { mergeVertices } = await import('./vendor/three/utils/BufferGeometryUtils.js');
+  const { trazos, silueta, ajustar } = (await import('./lineas.js')).lapiz(THREE, mergeVertices);
   const texturas = new THREE.TextureLoader();
   const [gltf, mundo, medi] = await Promise.all([new GLTFLoader().loadAsync(ruta('modelo/vuelo.glb')),
     texturas.loadAsync(ruta('img/tierra.webp')), texturas.loadAsync(ruta('img/mediterraneo.webp'))]);
@@ -120,33 +125,56 @@ async function crear() {
   const estrellas = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(est, 3)),
     new THREE.PointsMaterial({ color: 0xe8f1f4, size: 2, sizeAttenuation: false, transparent: true, depthWrite: false }));
   estrellas.renderOrder = -2; lejos.add(estrellas);
-  for (const x of [mundo, medi]) { x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; }
-  const r = Math.PI / 180; const tierra = new THREE.Group();
-  tierra.add(new THREE.Mesh(new THREE.SphereGeometry(1, 192, 96), new THREE.MeshLambertMaterial({ map: mundo })),
-    new THREE.Mesh(new THREE.SphereGeometry(1.0006, 72, 40, 155 * r, 75 * r, 30 * r, 40 * r), new THREE.MeshLambertMaterial({ map: medi })));
-  const aire = new THREE.Mesh(new THREE.SphereGeometry(1.03, 128, 64), new THREE.ShaderMaterial({
-    side: THREE.BackSide, transparent: true, depthWrite: false, toneMapped: false,
-    vertexShader: 'varying vec3 n, v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = p.xyz; gl_Position = projectionMatrix * p; }',
-    // 0 en el borde exterior del aire y 1 donde empieza la superficie
-    fragmentShader: 'varying vec3 n, v; void main(){ float c = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(0.55, 0.85, 0.93, 0.8 * pow(clamp(c / 0.24, 0.0, 1.0), 1.8)); }',
+  for (const x of [mundo, medi]) { x.format = THREE.RedFormat; x.generateMipmaps = false; x.minFilter = THREE.LinearFilter; } // un solo canal: ocupa la cuarta parte
+  const r = Math.PI / 180;
+  const tierra = new THREE.Mesh(new THREE.SphereGeometry(1, 192, 96), new THREE.ShaderMaterial({
+    toneMapped: false, uniforms: { mundo: { value: mundo }, medi: { value: medi } },
+    vertexShader: 'varying vec3 p, w; void main(){ p = position; w = cameraPosition - position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    // costa donde la lámina vale la mitad, retícula cada 10 grados y borde del planeta
+    fragmentShader: `varying vec3 p, w; uniform sampler2D mundo, medi;
+      float reticula(float x){ return 1.0 - smoothstep(0.0, 1.0, abs(fract(x / 10.0 - 0.5) - 0.5) * 10.0 / fwidth(x) - 0.25); }
+      void main(){
+        vec3 n = normalize(p); float lat = degrees(asin(n.y)); float lon = degrees(atan(-n.z, n.x));
+        vec2 a = vec2((lon + 25.0) / 75.0, (lat - 20.0) / 40.0);
+        float dentro = step(0.0, a.x) * step(a.x, 1.0) * step(0.0, a.y) * step(a.y, 1.0);
+        float m = mix(textureLod(mundo, vec2(lon / 360.0 + 0.5, lat / 180.0 + 0.5), 0.0).r, textureLod(medi, a, 0.0).r, dentro);
+        float vista = max(dot(n, normalize(w)), 0.0);
+        float costa = (1.0 - smoothstep(0.6, 1.6, abs(m - 0.5) / max(fwidth(m), 0.02) / 1.1)) * smoothstep(0.03, 0.2, vista) * step(abs(m - 0.5), 0.42);
+        float malla = max(reticula(lat), reticula(lon)) * smoothstep(0.08, 0.4, vista) * step(abs(lat), 80.0);
+        float limbo = 1.0 - smoothstep(0.0, 1.4, vista / max(fwidth(vista), 0.0005) / 14.0);
+        vec3 c = vec3(0.030, 0.078, 0.135) + vec3(0.016, 0.026, 0.036) * smoothstep(0.45, 0.55, m);
+        c = mix(c, vec3(0.42, 0.56, 0.68), malla * 0.2);
+        gl_FragColor = vec4(mix(c, vec3(0.74, 0.84, 0.91), max(costa, limbo) * 0.9), 1.0);
+      }`,
   }));
-  aire.renderOrder = -1; lejos.add(tierra, aire);
-  const solL = new THREE.DirectionalLight(0xfff4e2, 2.5); lejos.add(solL, solL.target, new THREE.HemisphereLight(0xdcecf2, 0x7a98a6, 1.5));
+  lejos.add(tierra);
 
-  // --- primer plano: cohete, satélite, torre, nubes y humo, en metros
-  const cerca = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(28, 1, 1, 6000);
-  const sol = new THREE.DirectionalLight(0xfff1dc, 2.7); const relleno = new THREE.HemisphereLight(0xe4f0f5, 0x8296a1, 1.7);
-  cerca.add(sol, sol.target, relleno, gltf.scene);
+  // --- primer plano: cohete, satélite y torre, en metros
+  const cerca = new THREE.Scene(); const cam = new THREE.PerspectiveCamera(28, 1, 4, 6000);
+  cerca.add(gltf.scene);
   const pieza = Object.fromEntries(['s1', 'anillo', 's2', 's3', 'csm', 'les', 'sat', 'suelo', 'llama1', 'llama2', 'llama3', 'llama4'].map((n) => [n, gltf.scene.getObjectByName(n)]));
   const mezclador = new THREE.AnimationMixer(gltf.scene); const dura = gltf.animations[0].duration;
   gltf.animations.forEach((a) => mezclador.clipAction(a).play());
-  const bola = new THREE.IcosahedronGeometry(1, 1);
-  const algodon = (color, n) => { const m = new THREE.InstancedMesh(bola, new THREE.MeshLambertMaterial({ color, flatShading: true }), n); m.frustumCulled = false; cerca.add(m); return m; };
-  const humo = algodon(0xf4f1ea, 26); const nubes = algodon(0xffffff, 44);
-  const bocanadas = Array.from({ length: 26 }, (_, i) => [i * 2.4 + azar(-0.3, 0.3), azar(0.5, 1), azar(5, 11)]);
-  const copos = Array.from({ length: 11 }, () => [azar(-150, 150), azar(170, 1250), azar(-230, -40)])
-    .flatMap(([x, y, z]) => [0, 1, 2, 3].map((k) => [x + (k - 1.5) * 13, y + azar(-3, 4), z + azar(-6, 6), azar(8, 15)]));
-  const q = new THREE.Object3D(); const foco = new THREE.Vector3(); const psat = new THREE.Vector3(); const dir = new THREE.Vector3();
+  const mallas = []; gltf.scene.traverse((o) => { if (o.isMesh) mallas.push(o); });
+  const cuelga = (o, ...nombres) => { for (let x = o; x; x = x.parent) if (nombres.some((n) => x.name.startsWith(n))) return true; return false; };
+  const RELLENO = { negro: 0x2c4a66, panel: 0x3a2a24 }; // las franjas negras se leen como un azul algo más claro
+  for (const o of mallas) {
+    const tipo = o.material.name;
+    if (tipo === 'fuego' || tipo === 'hidrogeno') {
+      o.add(trazos(new THREE.EdgesGeometry(o.geometry, 1), ACENTO, 0.75, 0.8));
+      o.material = new THREE.MeshBasicMaterial({ color: ACENTO, transparent: true, opacity: 0.1, depthWrite: false });
+      continue;
+    }
+    const sat = cuelga(o, 'sat', 'ala'); const torre = cuelga(o, 'suelo'); const color = sat ? ACENTO : torre ? TENUE : LINEA;
+    // el relleno tapa las líneas de detrás
+    o.material = new THREE.MeshBasicMaterial({ color: (!sat || tipo === 'panel') && RELLENO[tipo] || 0x0a1828, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    o.add(trazos(new THREE.EdgesGeometry(o.geometry, 24), color, torre ? 0.6 : 0.9, torre ? 0.7 : 0.9));
+    if (!torre) o.add(silueta(o.geometry, color));
+  }
+  const plano = [-4000, -14, 0, 4000, -14, 0, -17, 0, 0, -17, 110.62, 0]; // línea de tierra y escala de alturas
+  for (const z of COTAS) plano.push(-19, z, 0, -15, z, 0);
+  pieza.suelo.add(trazos(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(plano, 3)), '#8fb0c8', 0.75, 0.7));
+  const foco = new THREE.Vector3(); const psat = new THREE.Vector3(); const dir = new THREE.Vector3();
   const norte = new THREE.Vector3(); const mira = new THREE.Vector3(); let W = 1; let H = 1;
 
   function pintar(t, reloj) {
@@ -158,16 +186,6 @@ async function crear() {
     pieza.csm.visible = t < 5.35; pieza.s3.visible = t < 7.25; pieza.sat.visible = t > 4.1;
     const alto = valor(ALTURA, t)[0];
     pieza.suelo.visible = t < 1; pieza.suelo.position.y = -alto;
-    humo.visible = t < 0.6; nubes.visible = t < 1.3;
-    if (humo.visible) {
-      const k = 0.35 + Math.min(1, t / 0.35);
-      bocanadas.forEach(([a, d, e], i) => { q.position.set(Math.cos(a) * d * 48 * k, -10 - alto + e * 0.35, Math.sin(a) * d * 48 * k); q.scale.setScalar(e * k); q.updateMatrix(); humo.setMatrixAt(i, q.matrix); });
-      humo.instanceMatrix.needsUpdate = true;
-    }
-    if (nubes.visible) {
-      copos.forEach(([x, y, z, e], i) => { q.position.set(x, y - alto * 0.85, z); q.scale.set(e, e * 0.6, e); q.updateMatrix(); nubes.setMatrixAt(i, q.matrix); });
-      nubes.instanceMatrix.needsUpdate = true;
-    }
 
     // cámara de cerca: lo que importa en cada fase cabe en la zona libre de texto
     const [cy, h, w, az, el, incl] = valor(CAMARA, t); const [zx, zy, zw, zh] = zona(t, W, H);
@@ -178,7 +196,6 @@ async function crear() {
     if (pieza.suelo.visible) cam.position.y = Math.max(cam.position.y, 4 - alto); // nunca bajo el suelo
     cam.up.set(0, 1, 0); cam.lookAt(foco); cam.rotateZ(incl * r);
     cam.setViewOffset(W, H, W / 2 - zx, H / 2 - zy, W, H);
-    sol.target.position.copy(foco); sol.position.set(0.75, 0.75, 0.7).applyQuaternion(cam.quaternion).multiplyScalar(300).add(foco);
 
     // cámara de lejos: sobre la traza de la órbita, mirando hacia el norte
     const [d, hz, sur] = valor(TIERRA, t); const [la, lo] = traza(t); const lat = la - sur * r;
@@ -188,8 +205,7 @@ async function crear() {
     camL.position.copy(dir).multiplyScalar(d); camL.up.copy(dir).addScaledVector(norte, 0.5);
     camL.lookAt(mira.copy(camL.position).addScaledVector(dir, -Math.cos(cab)).addScaledVector(norte, Math.sin(cab)));
     camL.setViewOffset(W, H, (W / 2 - zx) * 0.9, H / 2 - zy, W, H);
-    tierra.visible = aire.visible = t > 0.6;
-    solL.position.copy(dir).multiplyScalar(2).addScaledVector(norte, 0.6); solL.position.x += 0.4;
+    tierra.visible = t > 0.6;
     const c = valor(CIELO, t);
     cielo.material.uniforms.arriba.value.setRGB(c[0], c[1], c[2]); cielo.material.uniforms.abajo.value.setRGB(c[3], c[4], c[5]);
     estrellas.visible = c[6] > 0.01; estrellas.material.opacity = c[6];
@@ -200,7 +216,7 @@ async function crear() {
     W = caja.clientWidth; H = caja.clientHeight; if (!W || !H) return;
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false);
     cam.aspect = camL.aspect = W / H;
-    estrellas.material.size = 1.6 * dpr;
+    estrellas.material.size = 1.2 * dpr; ajustar(W, H, dpr);
   }
   return { lienzo, pintar, encajar, aligerar() { if (dpr <= 1) return false; dpr = 1; encajar(); return true; } };
 }

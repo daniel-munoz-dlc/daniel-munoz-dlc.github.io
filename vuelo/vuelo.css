@@ -1,4 +1,4 @@
-/* Fondo del despegue. Todo cuelga de html[data-vuelo]: sin ese atributo, o con «sin», la página queda como siempre. */
+/* Fondo del despegue, como un plano técnico. Todo cuelga de html[data-vuelo]: sin ese atributo, o con «sin», la página clara queda como siempre. */
 #vuelo { display: none; }
 .vuelo-boton { display: inline-flex; align-items: center; gap: .5rem; min-height: 36px; padding: 0 .7rem; font: 500 .8rem var(--sans); color: var(--ink); background: var(--white); border: 1px solid #b9c6cf; border-radius: 3px; cursor: pointer; }
 .vuelo-boton[hidden] { display: none; }
@@ -13,24 +13,42 @@ html:not([data-vuelo]) .vuelo-nota, html[data-vuelo="sin"] .vuelo-nota { display
     --hueco: 45vh; --aire: clamp(1.2rem, 3vw, 2.4rem);
     scroll-padding-top: 72px;
 
-    #vuelo { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(#a9cfdf, #eef5f6); }
+    #vuelo { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(#081322, #0d1d32); }
     #vuelo canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
     #vuelo.lista canvas { opacity: 1; }
 
-    /* el texto va siempre sobre papel opaco: el contraste es el mismo que sin animación */
-    nav { background: var(--surface); backdrop-filter: none; }
-    .hero, section:not(#contacto), footer { background: var(--surface); border-radius: 6px; padding: var(--aire); }
+    /* paleta oscura: los bloques usan las mismas variables que la página clara */
+    --papel: rgb(8 20 36 / .7); --raya: #9fbdd34d; --acento: #ff9d5c;
+    --ink: #eef4f9; --muted: #c8d5e0; --accent: var(--ink); --accent2: var(--raya); --accent2-text: var(--ink); --faint: var(--raya); --white: transparent; --surface: #081424;
+    color-scheme: dark; background: #081424;
+    body { background: none; }
+
+    /* bloques translúcidos sin desenfoque: el 70 % de papel deja 4,5 de contraste hasta sobre la línea más clara */
+    nav { background: rgb(8 20 36 / .95); backdrop-filter: none; }
+    .hero, section:not(#contacto), .contact-section, footer { background: var(--papel); border: 1px solid var(--raya); border-radius: 3px; }
+    .hero, section:not(#contacto), footer { padding: var(--aire); }
+    .contact-section { color: var(--ink); }
+    .hero-text h1 span { color: var(--muted); font-weight: 400; }
+    .btn-primary, .btn-primary:hover, .lang-toggle button[aria-pressed="true"] { background: var(--acento); color: #0a1626; }
+    .btn-primary:hover { background: #ffb482; }
+    .btn-outline, .contact-links a, .vuelo-boton { background: none; color: var(--ink); border-color: var(--muted); }
+    .btn-outline:hover, .contact-links a:hover, .vuelo-boton:hover { background: #ffffff1f; color: #fff; border-color: #fff; }
+    .tech-pill { background: none; color: var(--muted); border: 1px solid var(--raya); }
+    .project-card { border-left-color: var(--muted); }
+    .profile-photo { border: 0; box-shadow: 0 0 0 1px var(--muted); }
+    .edu-logos img { padding: 5px; background: #f4f5f6; border-radius: 2px; }
+
     .hero { margin-top: 84px; min-height: calc(100vh - 84px - 2.5rem); min-height: calc(100svh - 84px - 2.5rem); }
     section, section:first-of-type { margin-top: var(--hueco); }
     section:not(#contacto) { padding-top: calc(var(--aire) + .4rem); }
     #contacto { padding: 0; }
     .contact-section { margin-bottom: 1.2rem; }
-    .contact-section p { color: rgba(255, 255, 255, .78); }
-    footer { padding-block: 1.2rem; border-top: 0; }
+    .contact-section p { color: var(--muted); }
+    footer { padding-block: 1.2rem; }
     footer .page { margin: 0; max-width: none; padding: 0; }
   }
   html[data-vuelo="fija"] { --hueco: 22vh; }
-  html[data-vuelo="fija"] #vuelo { background: #0e1a24 url(img/fija.webp) 100% 50% / cover no-repeat; }
+  html[data-vuelo="fija"] #vuelo { background: #081424 url(img/fija.webp) 100% 50% / cover no-repeat; }
 }
 
 /* ordenador: el texto a la izquierda y el cohete en la franja libre de la derecha */
@@ -53,12 +71,12 @@ html:not([data-vuelo]) .vuelo-nota, html[data-vuelo="sin"] .vuelo-nota { display
   .vuelo-boton span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media screen and (max-width: 640px) {
-  /* la foto se queda arriba, sobre el cielo y junto al cohete; el papel empieza en el nombre */
+  /* la foto se queda arriba, junto al cohete; el bloque empieza en el nombre */
   html:is([data-vuelo="animada"], [data-vuelo="fija"]) .hero {
-    margin-top: 56px; padding: 0; gap: 0; background: none; min-height: 0;
+    margin-top: 56px; padding: 0; gap: 0; background: none; border: 0; min-height: 0;
     .hero-visual { height: 34vh; height: 34svh; align-items: flex-end; padding: 0 0 1rem .5rem; }
     .profile-photo { width: 128px; height: 128px; }
-    .hero-text { padding: var(--aire); background: var(--surface); border-radius: 6px; }
+    .hero-text { padding: var(--aire); background: var(--papel); border: 1px solid var(--raya); border-radius: 3px; }
   }
 }
 @media print { .vuelo-boton { display: none; } }
