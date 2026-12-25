@@ -1,10 +1,12 @@
 // El Saturn V del lateral: una barra de progreso. Sube mientras se baja por la página, suelta sus etapas por el camino
 // y despliega el satélite al llegar a contacto. Todo depende solo de la posición del scroll, así que va igual hacia atrás.
+// En ordenador deja su sitio a la secuencia grande (vuelo/vuelo.js), que solo se descarga allí.
 // Medidas en metros, de vuelo/blender/MEDIDAS.md. Es ambientación: no representa datos.
 const raiz = document.documentElement;
 const caja = document.getElementById('riel');
 const boton = document.querySelector('.vuelo-boton');
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+const ancha = matchMedia('(min-width: 1000px)');
 const SVG = 'http://www.w3.org/2000/svg';
 
 // ---- dibujo. Cada pieza en metros sobre la base del cohete, con y hacia arriba
@@ -92,7 +94,8 @@ function pintar(s) {
 
 // ---- bucle: solo dibuja mientras algo cambia
 let ahora = null; let cuadro = 0; let antes = 0;
-const activo = () => raiz.dataset.vuelo === 'animada';
+const puesta = () => raiz.dataset.vuelo === 'animada';
+const activo = () => puesta() && raiz.dataset.escena === 'riel';
 function andar() { if (!cuadro && lienzo && activo()) cuadro = requestAnimationFrame(paso1); }
 function paso1(t) {
   cuadro = 0;
@@ -102,6 +105,16 @@ function paso1(t) {
   pintar(ahora);
   if (ahora !== meta) andar();
 }
+// ---- grande o pequeño. Si la grande falla o va lenta, se queda el pequeño
+let grande = null; let falla = false;
+function fallo() { falla = true; elegir(); }
+function elegir() {
+  raiz.dataset.escena = ancha.matches && !quieto.matches && !navigator.connection?.saveData && !falla ? 'grande' : 'riel';
+  ahora = null; colocar();
+  if (!puesta() || raiz.dataset.escena !== 'grande') return;
+  grande ??= import('./vuelo/vuelo.js');
+  grande.then((m) => m.arrancar(fallo)).catch(fallo);
+}
 function colocar() {
   if (!activo()) return;
   if (!lienzo) dibujar();
@@ -109,18 +122,22 @@ function colocar() {
   if (quieto.matches) pintar(0); else andar(); // con movimiento reducido, el cohete se queda quieto en la rampa
 }
 addEventListener('scroll', () => { if (!quieto.matches) andar(); }, { passive: true });
-quieto.addEventListener('change', () => { ahora = null; colocar(); });
+quieto.addEventListener('change', elegir);
+ancha.addEventListener('change', elegir);
 new ResizeObserver(colocar).observe(document.body);
 addEventListener('resize', colocar);
 
 boton.hidden = false;
 boton.addEventListener('click', () => {
-  const poner = !activo();
+  const poner = !puesta();
   try { if (poner) localStorage.removeItem('cv-vuelo'); else localStorage.setItem('cv-vuelo', 'no'); } catch { /* sin memoria */ }
   const bloque = [...document.querySelectorAll('header, section')].findLast((b) => b.getBoundingClientRect().top < innerHeight * 0.5);
   const y = bloque.getBoundingClientRect().top;
   raiz.dataset.vuelo = poner ? 'animada' : 'sin';
   if (scrollY > 0) scrollBy({ top: bloque.getBoundingClientRect().top - y, behavior: 'instant' }); // no se pierde el sitio
-  ahora = null; colocar();
+  elegir();
 });
+// primero se pinta el CV; el 3D viene después
 colocar();
+const luego = () => ('requestIdleCallback' in window ? requestIdleCallback(elegir, { timeout: 1500 }) : setTimeout(elegir, 200));
+if (document.readyState === 'complete') luego(); else addEventListener('load', luego, { once: true });
