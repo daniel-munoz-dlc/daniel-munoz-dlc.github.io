@@ -428,8 +428,23 @@
     * { transition: none !important; }
   }
 </style>
+<!-- Fondo del despegue (vuelo/). El modo se decide antes de pintar para que la página no salte -->
+<script>
+(function () {
+  var pedido = new URLSearchParams(location.search).get('vuelo'), guardado;
+  try { guardado = localStorage.getItem('cv-vuelo'); } catch (e) {}
+  var red = navigator.connection && navigator.connection.saveData;
+  document.documentElement.dataset.vuelo = /^(animada|fija|sin)$/.test(pedido) ? pedido
+    : guardado === 'no' || red ? 'sin'
+    : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'fija' : 'animada';
+})();
+</script>
+<link rel="stylesheet" href="vuelo/vuelo.css">
+<script type="importmap">{ "imports": { "three": "./vuelo/vendor/three/three.module.min.js" } }</script>
+<script type="module" src="vuelo/vuelo.js"></script>
 </head>
 <body>
+<div id="vuelo" aria-hidden="true"></div>
 
 <!-- NAV -->
 <nav>
@@ -441,6 +456,10 @@
     <li><a href="#experiencia"><span data-en="Work experience">Experiencia laboral</span></a></li>
     <li><a href="#contacto"><span data-en="Contact">Contacto</span></a></li>
   </ul>
+  <button type="button" class="vuelo-boton" hidden>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2c4 3.5 5 8 4 13H8C7 10 8 5.5 12 2zM8 12l-3 5h3M16 12l3 5h-3M12 18v4"/></svg>
+    <span class="quitar"><span data-en="Remove animation">Quitar animación</span></span><span class="poner"><span data-en="Show animation">Ver animación</span></span>
+  </button>
   <div class="lang-toggle" role="group" aria-label="Idioma / Language">
     <button type="button" data-lang="es">ES</button>
     <button type="button" data-lang="en">EN</button>
@@ -679,7 +698,9 @@
 </div>
 
 <footer>
-  <div class="page">Daniel Muñoz de la Cámara, <span data-en="Geospatial Information Technologies student">estudiante de Tecnologías de la Información Geoespacial</span>, Madrid, 2026</div>
+  <div class="page">Daniel Muñoz de la Cámara, <span data-en="Geospatial Information Technologies student">estudiante de Tecnologías de la Información Geoespacial</span>, Madrid, 2026
+    <p class="vuelo-nota"><span data-en="The launch in the background is fiction: no Saturn V ever launched this satellite, which is my own design. Distances are not to scale. Map: Natural Earth.">El despegue del fondo es una ficción: ningún Saturn V lanzó este satélite, que es un diseño propio. Las distancias no están a escala. Mapa: Natural Earth.</span></p>
+  </div>
 </footer>
 
 <script>
