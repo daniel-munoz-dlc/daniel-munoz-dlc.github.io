@@ -292,7 +292,7 @@
     font-family: var(--mono);
     font-size: 0.68rem;
     background: var(--faint);
-    color: var(--muted);
+    color: #5a6e7e; /* contraste 4,5 sobre --faint */
     padding: 0.2rem 0.55rem;
     border-radius: 2px;
   }
@@ -435,7 +435,7 @@
   try { guardado = localStorage.getItem('cv-vuelo'); } catch (e) {}
   var red = navigator.connection && navigator.connection.saveData;
   document.documentElement.dataset.vuelo = /^(animada|fija|sin)$/.test(pedido) ? pedido
-    : guardado === 'no' || red ? 'sin'
+    : guardado === 'no' || red || !(window.CSS && CSS.supports('selector(&)')) ? 'sin'
     : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'fija' : 'animada';
 })();
 </script>
