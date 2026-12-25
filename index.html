@@ -65,7 +65,8 @@
   .foto { flex: none; width: 76px; height: 76px; border-radius: 50%; object-fit: cover; }
   .estudio { margin-top: .9rem; line-height: 1.35; }
   .especialidad { margin-top: .5rem; font-size: clamp(1.45rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.12; letter-spacing: -.015em; color: var(--acento); text-wrap: balance; }
-  .destacado { display: block; margin-top: 1rem; padding: .85rem 1rem; text-decoration: none; border: 1px solid var(--raya); border-radius: 4px; }
+  .hago { max-width: 44rem; margin-top: .4rem; font-size: 1rem; line-height: 1.35; color: var(--gris); }
+  .destacado { display: block; margin-top: .9rem; padding: .85rem 1rem; text-decoration: none; border: 1px solid var(--raya); border-radius: 4px; }
   .destacado:hover { border-color: var(--acento); }
   .destacado strong { display: block; font-size: 1.2rem; line-height: 1.2; }
   .destacado span { display: block; margin-top: .3rem; font-size: 1rem; line-height: 1.35; color: var(--gris); }
@@ -115,7 +116,7 @@
   #riel .fuego { fill: var(--acento); stroke: none; }
 
   /* móviles pequeños: lo de arriba se aprieta para que siga cabiendo sin bajar */
-  @media (max-width: 379px), (max-width: 699px) and (max-height: 640px) {
+  @media (max-width: 379px), (max-width: 699px) and (max-height: 700px) {
     :root { --barra: 46px; --lado: .9rem; }
     html[data-vuelo="animada"] { --riel: 42px; }
     header { padding-top: .6rem; }
@@ -124,7 +125,8 @@
     .quien { gap: .7rem; }
     .estudio { margin-top: .5rem; font-size: 1rem; line-height: 1.3; }
     .especialidad { margin-top: .3rem; font-size: 1.3rem; }
-    .destacado { margin-top: .6rem; padding: .55rem .75rem; }
+    .hago { margin-top: .2rem; font-size: .95rem; line-height: 1.28; }
+    .destacado { margin-top: .5rem; padding: .45rem .7rem; }
     .destacado strong { font-size: 1.08rem; }
     .destacado span { margin-top: .15rem; font-size: .95rem; line-height: 1.3; }
     .destacado b { margin-top: .15rem; font-size: .95rem; }
@@ -142,6 +144,7 @@
     .quien { gap: 2rem; }
     header { padding-top: 2.5rem; }
     .estudio { margin-top: 1.6rem; font-size: 1.25rem; }
+    .hago { margin-top: .7rem; font-size: 1.15rem; }
     .destacado { max-width: 44rem; margin-top: 1.6rem; padding: 1.2rem 1.4rem; }
     .destacado strong { font-size: 1.5rem; }
     .destacado span { font-size: 1.1rem; }
@@ -179,6 +182,20 @@
   @media screen and (min-width: 1000px) and (max-width: 1249px) {
     html[data-vuelo="animada"][data-escena="grande"] .grande { display: block; }
     html[data-vuelo="animada"][data-escena="grande"] .grande img { margin-bottom: 1.1rem; }
+  }
+  @media (max-width: 339px) {
+    header { padding-top: .4rem; }
+    .foto { width: 50px; height: 50px; }
+    .especialidad { font-size: 1.12rem; }
+    header .estudio, header .hago { font-size: .92rem; }
+  }
+  /* portátiles con poca altura */
+  @media (min-width: 700px) and (max-height: 740px) {
+    header { padding-top: 1.4rem; }
+    .foto { width: 120px; height: 120px; }
+    .estudio, .destacado { margin-top: 1rem; }
+    .destacado { padding: .9rem 1.2rem; }
+    header .acciones { margin-top: 1rem; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   @media print { nav, #riel, #vuelo, .nota { display: none !important; } }
@@ -219,6 +236,7 @@
     </div>
     <p class="estudio"><span data-en="Final-year student in Geospatial Information Technologies (UPM)">Estudiante de último año en Tecnologías de la Información Geoespacial (UPM)</span></p>
     <p class="especialidad"><span data-en="Earth Observation and GIS">Observación de la Tierra y GIS</span></p>
+    <p class="hago"><span data-en="I work with satellite data, spatial analysis and geospatial web application development.">Trabajo con datos de satélite, análisis espacial y desarrollo de aplicaciones web geoespaciales.</span></p>
     <span class="bloque" data-en="&lt;a class=&quot;destacado&quot; href=&quot;https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/en/index.html&quot;&gt;&lt;strong&gt;Do turtles follow the food?&lt;/strong&gt;&lt;span&gt;I compare satellite positions of 11 juvenile loggerhead turtles with ocean chlorophyll.&lt;/span&gt;&lt;b&gt;View the project →&lt;/b&gt;&lt;/a&gt;"><a class="destacado" href="https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/es/index.html"><strong>¿Siguen las tortugas a la comida?</strong><span>Comparo las posiciones por satélite de 11 tortugas bobas juveniles con la clorofila del mar.</span><b>Ver el proyecto →</b></a></span>
     <div class="acciones">
         <a class="btn principal" href="mailto:danielmdlc02@gmail.com">Email</a>
