@@ -203,6 +203,17 @@
     .destacado { padding: .9rem 1.2rem; }
     header .acciones { margin-top: 1rem; }
   }
+  /* móvil y tablet: el cohete va de fondo, detrás del contenido, en vez de en una franja lateral */
+  @media screen and (max-width: 999px) {
+    html[data-vuelo="animada"] {
+      --riel: 0px;
+      body { background: none; }
+      /* no subir de .15: el texto gris y el verde bajarían del contraste AA sobre las líneas del dibujo */
+      #riel { z-index: -1; left: 0; right: 0; width: auto; bottom: auto; height: calc(100vh - var(--barra)); height: calc(100lvh - var(--barra)); opacity: .14; }
+      #riel line { display: none; }
+      #riel .pieza { stroke-width: 2.2; }
+    }
+  }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   @media print { nav, #riel, #vuelo, .nota { display: none !important; } }
 </style>

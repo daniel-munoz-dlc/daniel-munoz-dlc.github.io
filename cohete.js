@@ -1,4 +1,5 @@
-// El Saturn V del lateral: una barra de progreso. Sube mientras se baja por la página, suelta sus etapas por el camino
+// El Saturn V en líneas: de fondo en móvil y tablet, y en un lateral en ordenador cuando no va la secuencia grande.
+// Hace de barra de progreso. Sube mientras se baja por la página, suelta sus etapas por el camino
 // y despliega el satélite al llegar a contacto. Todo depende solo de la posición del scroll, así que va igual hacia atrás.
 // En ordenador deja su sitio a la secuencia grande (vuelo/vuelo.js), que solo se descarga allí.
 // Medidas en metros, de vuelo/blender/MEDIDAS.md. Es ambientación: no representa datos.
@@ -61,8 +62,9 @@ function medir() {
   lienzo.setAttribute('viewBox', `0 0 ${W} ${H}`);
   marcas.innerHTML = puntos.slice(1, -1).map(([s]) => { const y = altura(s / fin); return `<line x1="${W / 2 - 5}" x2="${W / 2 + 5}" y1="${y}" y2="${y}"/>`; }).join('');
 }
-const escala = () => Math.min(H * 0.3, W * 3.1) / 110.62; // píxeles por metro con el cohete entero
-const altura = (p) => mezcla(H - 14 - 55 * escala(), W * 0.55 + 14, p); // por dónde va el centro del cohete
+// en móvil y tablet va de fondo y ocupa casi toda la pantalla; en ordenador cabe en su franja
+const escala = () => (ancha.matches ? Math.min(H * 0.3, W * 3.1) : H * 0.72) / 110.62; // píxeles por metro con el cohete entero
+const altura = (p) => mezcla(H - 14 - 55 * escala(), ancha.matches ? W * 0.55 + 14 : H * 0.42, p); // por dónde va el centro del cohete
 function instante(s) {
   let i = 1; while (i < puntos.length - 1 && puntos[i][0] < s) i++;
   const [a, b] = [puntos[i - 1], puntos[i]];
