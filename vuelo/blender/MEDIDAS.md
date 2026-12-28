@@ -36,8 +36,10 @@ Referencia: AS-506 (Apolo 11). `z = (estación + 115) x 0,0254 m`, con z = 0 en 
 
 - Ningún Saturn V lanzó este satélite, que es un diseño propio.
 - En los vuelos lunares los paneles del SLA se abrían después de salir hacia la Luna, no en la órbita de aparcamiento, y se
-  desprendían. Aquí se quedan abiertos. Antes se separa la nave Apolo, que va encima: si no, el satélite no puede salir.
-- La inclinación es de 50°, la del Skylab 1 [SK], y no los 32,5° del Apolo 11: con 32,5° la órbita no llega al Mediterráneo.
+  desprendían. En la web se abren como una cofia, en dos mitades de dos paneles cada una, y se alejan. Antes se separa la
+  nave Apolo, que va encima: si no, el satélite no puede salir.
+- La web no dibuja ninguna órbita. El recorrido sobre la Tierra, de Florida a España, es orientativo; una órbita de 32,5°
+  como la del Apolo 11 no llega al Mediterráneo, y una de 50° como la del Skylab 1 [SK] sí.
 - La altura de la cámara sobre la Tierra está exagerada y los tiempos no son proporcionales.
 
 ## Documentos

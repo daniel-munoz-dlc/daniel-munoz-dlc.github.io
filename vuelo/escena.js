@@ -103,7 +103,7 @@ export async function crear() {
   const atras = new THREE.Vector3(); const der = new THREE.Vector3(); const arr = new THREE.Vector3();
   camL.near = 0.001;
 
-  function pintar(u, s, [zx, zy, zw, zh]) { // zona: centro y tamaño, en píxeles, donde tiene que caber
+  function pintar(u, s, [zx, zy, zw, zh], [y0, y1] = [0, H]) { // zona: centro y tamaño, en píxeles, donde tiene que caber; y de qué altura a qué altura se pinta
     const pon = (n, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const b = base[n]; pieza[n].position.set(b.x + x, b.y + y, b.z + z); pieza[n].rotation.set(rx, ry, rz); };
     const arranque = tramo(u, 0.04, 0.2); const alto = 330 * tramo(u, 0.2, 1) ** 2.3; // despacio al principio
     const tiembla = arranque * (1 - tramo(u, 0.7, 1.6)); const vx = tiembla * 0.35 * Math.sin(s * 0.83); const vy = tiembla * 0.2 * Math.sin(s * 1.37);
@@ -114,21 +114,21 @@ export async function crear() {
     const ca = tramo(u, 2.7, 3.02); pon('anillo', vx + 7 * ca, vy - 110 * ca ** 1.8, 0, 0, 0, -0.5 * ca); pieza.anillo.visible = u < 3.02;
     const c2 = tramo(u, 3.03, 3.34); pon('s2', vx + 10 * c2, vy - 95 * c2 ** 1.7, 0, 0, 0.4 * c2, -0.8 * c2); pieza.s2.visible = u < 3.34;
     const cl = tramo(u, 2.8, 3.1); pon('les', vx + 34 * cl ** 2, vy + 95 * cl ** 1.6, 0, 0, 0, -0.8 * cl); pieza.les.visible = u < 3.1;
-    const cc = tramo(u, 3.16, 3.46); pon('csm', vx - 14 * cc, vy + 52 * cc ** 1.6, 5 * cc, 0, 0, 0.35 * cc); pieza.csm.visible = u < 3.46;
+    const cc = tramo(u, 3.23, 3.49); pon('csm', vx - 14 * cc, vy + 52 * cc ** 1.6, 5 * cc, 0, 0, 0.35 * cc); pieza.csm.visible = u < 3.49;
     const c3 = tramo(u, 3.75, 4.3); pon('s3', vx, vy - 60 * c3 ** 1.6, 0, 0, 0, 0.35 * c3); pieza.s3.visible = u < 4.3;
     // cofia: primero se abre y después cada mitad se aleja
     const abre = suave(tramo(u, 3.3, 3.52)); const va = tramo(u, 3.46, 3.86);
     mitades.forEach((g, i) => { const l = i ? -1 : 1; g.position.set((3.1 + 34 * va ** 1.4) * l, 7.54 - 9 * va ** 2, 0); g.rotation.set(0, 0, -l * (0.75 * abre + 1.3 * va)); g.visible = u < 3.86; });
     // satélite: sale, se gira hacia la Tierra y abre los paneles, de dentro afuera
     pon('sat', vx, vy + 17 * suave(tramo(u, 3.4, 4)), 0, -2.27 * suave(tramo(u, 3.85, 4.5))); pieza.sat.visible = u > 3.1;
-    const r90 = Math.PI / 2; [[3.64, 3.8, r90], [3.72, 3.95, -2 * r90], [3.84, 4.08, 2 * r90]].forEach(([a, b, g], n) => alas[n].forEach((o) => o.rotation.set(0, g * (1 - suave(tramo(u, a, b))), 0)));
+    const r90 = Math.PI / 2; [[3.62, 3.74, r90], [3.69, 3.83, -2 * r90], [3.78, 3.93, 2 * r90]].forEach(([a, b, g], n) => alas[n].forEach((o) => o.rotation.set(0, g * (1 - suave(tramo(u, a, b))), 0)));
 
     // llamas: crecen al encender y, con la altura, se ensanchan
     const fuego = (o, k, ancho, largo) => { o.visible = k > 0.01; if (o.visible) o.scale.set(ancho, k * largo * titila, ancho); };
     const altura = tramo(u, 0.9, 2.05); const sitio = Math.min(1, (alto + 6) / 52); // en la rampa no atraviesa el suelo
     fuego(pieza.llama1, arranque * (1 - tramo(u, 2.06, 2.16)), 1 + 0.9 * altura, Math.min(sitio, 1 - 0.3 * altura));
     fuego(pieza.llama2, tramo(u, 2.42, 2.56) * (1 - tramo(u, 2.98, 3.03)), 1.25, 1);
-    fuego(pieza.llama3, tramo(u, 3.1, 3.16) * (1 - tramo(u, 3.22, 3.28)), 1.2, 0.8);
+    fuego(pieza.llama3, tramo(u, 3.08, 3.13) * (1 - tramo(u, 3.18, 3.22)), 1.2, 0.8); // se apaga antes de soltar la nave Apolo
     fuego(pieza.llama4, tramo(u, 2.79, 2.82) * (1 - tramo(u, 2.98, 3.08)), 1, 1);
     pieza.suelo.visible = u < 1; pieza.suelo.position.y = -alto;
 
@@ -165,6 +165,7 @@ export async function crear() {
     camL.lookAt(mira.copy(camL.position).addScaledVector(dir, -Math.cos(cab)).addScaledVector(norte, Math.sin(cab)));
     const e = Math.max(0.2, Math.max(h * H / (H * 0.92 * tg), w * H / (W * 0.86 * tg)) / dist); // se encoge a la vez que el cohete
     camL.setViewOffset(W * e, H * e, W * e / 2 - zx, H * e / 2 - zy, W, H);
+    renderer.setScissorTest(true); renderer.setScissor(0, H - y1, W, y1 - y0);
     renderer.clear(); renderer.render(lejos, camL); renderer.clearDepth(); renderer.render(cerca, cam);
     return incl;
   }

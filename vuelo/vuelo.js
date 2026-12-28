@@ -12,13 +12,28 @@ const rayas = document.createElement('canvas'); const g = rayas.getContext('2d')
 let escena = null; let hacerEstelas = null; let cargando = false; let roto = false;
 let cuadro = 0; let antes = 0; let ahora = null; let W = 0; let H = 0; let barra = 0; let puntos = [];
 
-// cambia algo de la página sin que se mueva lo que se está leyendo
-const leyendo = () => { const b = [...document.querySelectorAll('header, section')].findLast((x) => x.getBoundingClientRect().top < innerHeight * 0.5); return { b, y: b.getBoundingClientRect().top, arriba: scrollY <= 0, ancho: innerWidth }; };
-const volver = ({ b, y, arriba }) => { if (!arriba) scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' }); };
-function sinMoverse(cambio) { const sitio = leyendo(); cambio(); volver(sitio); }
-// al girar la tablet la página ya ha cambiado cuando llega el aviso: se vuelve a lo último que se leía
-let sitio = leyendo(); let tocado = false;
-const recordar = () => { if (innerWidth === sitio.ancho) sitio = leyendo(); };
+// qué se está leyendo y a qué altura, para no perder el sitio cuando la página cambia
+const trozos = [...document.querySelectorAll('header, .tramo, section')];
+const conTramos = () => 'tramos' in raiz.dataset;
+function leyendo() {
+  const b = trozos.filter((x) => x.offsetHeight && x.getBoundingClientRect().top < innerHeight * 0.5).pop() || trozos[0]; const c = b.getBoundingClientRect();
+  return { n: trozos.indexOf(b), y: c.top, parte: c.top / c.height, arriba: scrollY <= 0, ancho: innerWidth };
+}
+function volver({ n, y, parte, arriba, ancho }) {
+  if (arriba) return;
+  let b = trozos[n]; let meta = y < 0 && ancho !== innerWidth ? parte * b.offsetHeight : y; // si cambia el ancho cambian los altos: se guarda la proporción
+  if (!b.offsetHeight) { b = trozos[n + 1]; meta = parseFloat(getComputedStyle(raiz).scrollPaddingTop) || 0; } // el tramo ya no está: el apartado que lo seguía
+  scrollBy({ top: b.getBoundingClientRect().top - meta, behavior: 'instant' });
+}
+function sinMoverse(cambio) { const antes = leyendo(); cambio(); volver(antes); }
+// al girar la pantalla la página ya ha cambiado cuando llega el aviso: se vuelve a lo último que se leía.
+// También se apunta en el historial, para volver al mismo sitio al recargar o con el botón de atrás
+let sitio = leyendo(); let tocado = false; let apunte = 0; const guardado = history.state?.sitio;
+function recordar() {
+  if (innerWidth !== sitio.ancho) return;
+  sitio = leyendo(); clearTimeout(apunte);
+  apunte = setTimeout(() => { if (conTramos()) history.replaceState({ sitio }, ''); }, 250);
+}
 for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => { tocado = true; }, { once: true, passive: true });
 
 // ---- ordenador: en qué punto del vuelo está cuando cada apartado llega arriba
@@ -39,32 +54,42 @@ function instante(s) {
 
 // ---- dibujo
 function andar() { if (!cuadro && escena && puesta() && !document.hidden) cuadro = requestAnimationFrame(pintar); }
-function pinta(u, s, zona, y0, y1) {
-  const incl = escena.pintar(u, s, zona); raiz.dataset.instante = u.toFixed(3);
-  g.clearRect(0, 0, W, H); hacerEstelas(g, u, s, incl, W, y0, y1);
+function pinta(u, s, zona, y0, y1) { // solo entre las alturas y0 e y1
+  const incl = escena.pintar(u, s, zona, [y0, y1]);
+  g.save(); g.beginPath(); g.rect(0, y0, W, y1 - y0); g.clip(); g.clearRect(0, y0, W, y1 - y0); hacerEstelas(g, u, s, incl, W, 0, H); g.restore();
 }
+const MARGEN = 100; // se pinta un poco más allá del tramo, tapado por el texto, para que al deslizar rápido ya esté
 function pintar(t) {
-  cuadro = 0; const ms = t - antes; antes = t;
+  cuadro = 0; const ms = t - antes; antes = t; const us = [];
   if (ancha.matches) {
     const dt = Math.min(0.05, ms / 1000);
     ahora = ahora === null ? scrollY : ahora + (scrollY - ahora) * (1 - Math.exp(-dt * 9)); // la rueda del ratón va a saltos: se suaviza
     if (Math.abs(scrollY - ahora) < 0.4) ahora = scrollY;
-    pinta(instante(ahora), ahora, [W * 0.53, H * 0.5, W * 0.84, H * 0.92], 0, H);
+    us.push(instante(ahora)); pinta(us[0], ahora, [W * 0.53, H * 0.5, W * 0.84, H * 0.92], 0, H);
     if (ahora !== scrollY) andar();
   } else {
     const alto = H + barra; // alto de la pantalla sin la barra del navegador: no cambia cuando se esconde
-    const i = tramos.findIndex((x) => { const c = x.getBoundingClientRect(); return c.bottom > barra + 60 && c.top < alto - 60; });
-    if (i < 0) return;
-    const c = tramos[i].getBoundingClientRect(); const y0 = Math.max(c.top, barra) - barra; const y1 = Math.min(c.bottom, alto) - barra;
-    const p = (alto - c.top) / (H + c.height); // 0 al asomar por abajo, 1 al irse por arriba
-    pinta(i + lim((p - 0.08) / 0.84), scrollY, [W / 2, (y0 + y1) / 2, W * 0.86, (y1 - y0) * 0.92], y0, y1); // cada tramo empieza donde acabó el anterior
+    const queda = raiz.scrollHeight - innerHeight - scrollY;
+    tramos.forEach((x, i) => { // si un apartado es corto se ven dos tramos: cada uno se pinta en su sitio
+      const c = x.getBoundingClientRect(); if (c.bottom < barra - MARGEN || c.top > alto + MARGEN) return;
+      const p = (alto - c.top) / (H + c.height); // 0 al asomar por abajo, 1 al irse por arriba
+      const fin = i === tramos.length - 1 ? Math.min(0.92, (alto - c.top + queda) / (H + c.height) - 0.02) : 0.92; // el último acaba cuando se acaba la página
+      const u = i + lim((p - 0.08) / (fin - 0.08)); // cada tramo empieza donde acabó el anterior
+      // cabe en lo que se ve del tramo, incluso con la barra del navegador. Si se ve poco no encoge más: entra y sale con la página
+      let z0 = Math.max(c.top, barra) - barra; let z1 = Math.min(c.bottom - barra, c.height); const poco = c.height * 0.62;
+      if (z1 - z0 < poco) { if (c.top > barra) z1 = z0 + poco; else z0 = z1 - poco; }
+      const y0 = Math.max(0, c.top - barra - MARGEN); const y1 = Math.min(H, c.bottom - barra + MARGEN);
+      if (y1 > y0) { pinta(u, scrollY, [W / 2, (z0 + z1) / 2, W * 0.86, (z1 - z0) * 0.92], y0, y1); us.push(u); }
+    });
+    if (!us.length) return;
   }
-  vigilar(ms);
+  raiz.dataset.instante = us.map((u) => u.toFixed(3)).join(' ');
+  requestAnimationFrame((t2) => vigilar(t2 - t)); // lo que tarda en llegar el cuadro siguiente, no lo que se tarda en volver a deslizar
 }
 // Si de media no llega a unos 25 cuadros por segundo, primero baja la resolución y después se quita
 let tiempos = [];
 function vigilar(ms) {
-  if (elegida || !(ms > 0 && ms < 400)) return;
+  if (elegida || !escena || document.hidden || ms > 400) return;
   tiempos.push(ms); if (tiempos.length < 50) return;
   const media = tiempos.slice(10).sort((a, b) => a - b)[20]; tiempos = [];
   if (media > 40) { if (escena.aligerar()) andar(); else fallar(); }
@@ -88,19 +113,21 @@ document.addEventListener('click', (e) => { // desde un enlace de la página, di
 document.addEventListener('focusin', (e) => { const s = e.target.closest('section'); if (s) mostrar(s); });
 
 // ---- encender y apagar
-function colocar(cambiaAncho) { // los tramos solo ocupan sitio cuando hay algo que enseñar
-  const conTramos = puesta() && !!escena && !ancha.matches;
-  if (conTramos !== ('tramos' in raiz.dataset)) {
-    sinMoverse(() => { if (conTramos) raiz.dataset.tramos = ''; else delete raiz.dataset.tramos; });
-    if (cambiaAncho) volver(sitio);
-    mostrarTodo();
-    if (conTramos) secciones.forEach((s) => { if (s.getBoundingClientRect().top > innerHeight) { s.classList.add('espera'); mirar.observe(s); } });
+let habia = false;
+function colocar(cambiaAncho) { // los tramos ocupan sitio desde el principio (index.html) o cuando ya hay algo que enseñar
+  const hay = puesta() && !ancha.matches && (!!escena || conTramos());
+  if (hay !== conTramos()) sinMoverse(() => { if (hay) raiz.dataset.tramos = ''; else delete raiz.dataset.tramos; });
+  if (cambiaAncho) volver(sitio);
+  if (hay !== habia) {
+    habia = hay; mostrarTodo();
+    if (hay) secciones.forEach((s) => { if (s.getBoundingClientRect().top > innerHeight) { s.classList.add('espera'); mirar.observe(s); } });
   }
   ahora = null; tiempos = []; encajar();
 }
+function sinTramos(cambio) { sinMoverse(() => { cambio?.(); delete raiz.dataset.tramos; }); habia = false; mostrarTodo(); }
 function fallar() {
   roto = true; escena = null; cancelAnimationFrame(cuadro); cuadro = 0; caja.replaceChildren(); boton.hidden = true;
-  sinMoverse(() => { raiz.dataset.vuelo = 'sin'; delete raiz.dataset.tramos; }); mostrarTodo();
+  sinTramos(() => { raiz.dataset.vuelo = 'sin'; });
 }
 async function arrancar() {
   if (escena || cargando || roto || !puesta()) return colocar();
@@ -109,7 +136,8 @@ async function arrancar() {
     const m = await import('./escena.js'); const nueva = await m.crear();
     nueva.lienzo.addEventListener('webglcontextlost', () => { if (escena === nueva) fallar(); });
     caja.append(nueva.lienzo, rayas); escena = nueva; hacerEstelas = m.estelas; W = 0; colocar();
-    const destino = !tocado && location.hash && document.getElementById(location.hash.slice(1)); // enlace directo a un apartado
+    const vuelta = !tocado && guardado && conTramos(); if (vuelta) volver(guardado);
+    const destino = !tocado && !vuelta && location.hash && document.getElementById(location.hash.slice(1)); // enlace directo a un apartado
     if (destino) { destino.classList.add('ya'); if (secciones.includes(destino)) mostrar(destino); destino.scrollIntoView({ behavior: 'instant' }); }
     if (W) for (const u of [0.4, 1.5, 2.5, 3.5, 5]) escena.pintar(u, 0, [W / 2, H / 2, W, H]); // primer dibujo ahora, para que no dé un tirón al bajar
     andar(); requestAnimationFrame(() => caja.classList.add('lista'));
@@ -118,15 +146,19 @@ async function arrancar() {
   cargando = false;
 }
 boton.hidden = quieto.matches;
-boton.addEventListener('click', () => {
+for (const b of document.querySelectorAll('.vuelo-boton')) b.addEventListener('click', () => {
   const poner = !puesta();
   try { if (poner) localStorage.removeItem('cv-vuelo'); else localStorage.setItem('cv-vuelo', 'no'); } catch { /* sin memoria */ }
-  sinMoverse(() => { raiz.dataset.vuelo = poner ? 'animada' : 'sin'; if (!poner) delete raiz.dataset.tramos; });
-  mostrarTodo(); arrancar();
+  if (poner) { raiz.dataset.vuelo = 'animada'; arrancar(); } else sinTramos(() => { raiz.dataset.vuelo = 'sin'; });
 });
-quieto.addEventListener('change', () => { boton.hidden = quieto.matches || roto; if (quieto.matches && puesta()) { sinMoverse(() => { raiz.dataset.vuelo = 'sin'; delete raiz.dataset.tramos; }); mostrarTodo(); } });
+quieto.addEventListener('change', () => { boton.hidden = quieto.matches || roto; if (quieto.matches && puesta()) sinTramos(() => { raiz.dataset.vuelo = 'sin'; }); });
 ancha.addEventListener('change', () => { colocar(true); sitio = leyendo(); });
 addEventListener('scroll', () => { recordar(); andar(); }, { passive: true });
-addEventListener('resize', () => { encajar(); if (innerWidth !== sitio.ancho) requestAnimationFrame(() => { sitio = leyendo(); }); });
+addEventListener('resize', () => {
+  if (innerWidth !== sitio.ancho) { const antes = sitio; if (conTramos()) volver(antes); requestAnimationFrame(() => { if (conTramos()) volver(antes); sitio = leyendo(); }); }
+  encajar();
+});
 document.addEventListener('visibilitychange', () => { antes = 0; tiempos = []; andar(); });
+colocar();
+setTimeout(() => { if (!escena && conTramos()) sinTramos(); }, 6000); // si el 3D tarda, mientras tanto la web normal
 if (document.readyState === 'complete') arrancar(); else addEventListener('load', arrancar, { once: true }); // primero el texto
