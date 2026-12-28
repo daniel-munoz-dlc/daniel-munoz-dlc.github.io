@@ -1,6 +1,5 @@
-User-agent: LinkedInBot
+User-agent: *
 Allow: /
 
-User-agent: *
-Allow: /tortuga-boba-habitat/
-Disallow: /
+Sitemap: https://daniel-munoz-dlc.github.io/sitemap.xml
+Sitemap: https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/sitemap.xml
