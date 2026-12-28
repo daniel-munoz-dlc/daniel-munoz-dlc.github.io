@@ -165,8 +165,8 @@ async function crear() {
   return { lienzo, pintar, encajar, aligerar() { if (dpr <= 1) return false; dpr = 1; encajar(); return true; } };
 }
 
-// ---- bucle: solo dibuja si algo cambia (scroll o motores encendidos)
-let t = null; let cuadro = 0; let antes = 0; let sucio = true; let tiempos = [];
+// ---- bucle: solo dibuja si algo cambia. La llama parpadea mientras se baja y un momento después; en reposo, nada
+let t = null; let cuadro = 0; let antes = 0; let sucio = true; let tiempos = []; let movido = 0;
 function andar() { if (!cuadro && escena && activa() && !document.hidden) cuadro = requestAnimationFrame(dibujar); }
 function dibujar(ahora) {
   cuadro = 0;
@@ -174,10 +174,11 @@ function dibujar(ahora) {
   const meta = instante();
   t = t === null ? meta : t + (meta - t) * (1 - Math.exp(-dt * 7));
   if (t !== meta && Math.abs(meta - t) < 0.0005) { t = meta; sucio = true; } // el último cuadro también se pinta
-  const encendido = t < 4.05;
+  if (t !== meta || sucio) movido = ahora;
+  const encendido = t < 4.05 && ahora - movido < 600;
   if (sucio || t !== meta || encendido) { escena.pintar(t, ahora / 1000); sucio = false; if (seguido) vigilar(ahora - vigilar.antes); vigilar.antes = ahora; }
   raiz.dataset.instante = t.toFixed(2);
-  if (t !== meta || encendido) andar(); else { antes = 0; tiempos = []; }
+  if (t !== meta || encendido) andar(); else antes = 0;
 }
 // Si de media no llega a unos 25 cuadros por segundo, primero baja la resolución y después deja el cohete pequeño.
 function vigilar(ms) {
