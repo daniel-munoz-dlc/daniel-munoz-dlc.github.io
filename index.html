@@ -70,8 +70,11 @@
   .especialidad { margin-top: .5rem; font-size: clamp(1.45rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.12; letter-spacing: -.015em; color: var(--acento); text-wrap: balance; }
   .hago { max-width: 44rem; margin-top: .4rem; font-size: 1rem; line-height: 1.35; color: var(--gris); }
   .destacado { display: block; margin-top: .9rem; padding: .7rem 1rem; font-weight: 600; line-height: 1.3; text-decoration: none; border: 1px solid var(--raya); border-radius: 4px; }
-  .destacado:hover { border-color: var(--acento); }
-  .destacado b { color: var(--acento); }
+  .destacado { transition: border-color .15s, background-color .15s; }
+  .destacado small { display: block; margin-bottom: .15rem; font-size: .85rem; color: var(--acento); }
+  .destacado b { display: inline-block; color: var(--acento); transition: transform .15s; }
+  .destacado:is(:hover, :focus-visible) { border-color: var(--acento); background: #f1f7f4; }
+  .destacado:is(:hover, :focus-visible) b { transform: translateX(4px); }
   .ahora { margin-top: .3rem; line-height: 1.35; }
   .acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1rem; font-size: 1rem; font-weight: 600; text-decoration: none; border: 1.5px solid var(--gris); border-radius: 4px; }
@@ -258,7 +261,7 @@
     <p class="estudio"><span data-en="Final-year student in Geospatial Information Technologies (UPM)">Estudiante de último año en Tecnologías de la Información Geoespacial (UPM)</span></p>
     <p class="ahora"><span data-en="Internship in the second semester (2027).">Prácticas en el segundo cuatrimestre (2027).</span></p>
     <p class="hago"><span data-en="I work with satellite data, spatial analysis and geospatial web application development.">Trabajo con datos de satélite, análisis espacial y desarrollo de aplicaciones web geoespaciales.</span></p>
-    <span class="bloque" data-en="&lt;a class=&quot;destacado&quot; href=&quot;https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/en/index.html&quot;&gt;Project: 11 loggerhead turtles and ocean chlorophyll &lt;b&gt;→&lt;/b&gt;&lt;/a&gt;"><a class="destacado" href="https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/es/index.html">Proyecto: 11 tortugas bobas y la clorofila del mar <b>→</b></a></span>
+    <span class="bloque" data-en="&lt;a class=&quot;destacado&quot; href=&quot;https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/en/index.html&quot;&gt;&lt;small&gt;Project&lt;/small&gt;Can a satellite tell us where turtles&amp;nbsp;feed?&amp;nbsp;&lt;b&gt;→&lt;/b&gt;&lt;/a&gt;"><a class="destacado" href="https://daniel-munoz-dlc.github.io/tortuga-boba-habitat/es/index.html"><small>Proyecto</small>¿Puede un satélite decirnos dónde comen las&nbsp;tortugas?&nbsp;<b>→</b></a></span>
     <div class="acciones">
         <a class="btn principal" href="mailto:danielmdlc02@gmail.com">Email</a>
         <a class="btn" href="https://www.linkedin.com/in/daniel-munoz-dlc/" target="_blank" rel="noopener">LinkedIn</a>
