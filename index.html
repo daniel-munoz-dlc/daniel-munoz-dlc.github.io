@@ -24,9 +24,8 @@
     --fondo: #ffffff; --tinta: #0e1a24; --gris: #4d5f6d; --raya: #c9d4dc;
     --acento: #1a6b4a; --sobre: #ffffff; /* un solo color de acento, y lo que va escrito encima */
     --sans: 'Space Grotesk', sans-serif;
-    --barra: 52px; --lado: 1.1rem; --riel: 0px;
+    --barra: 52px; --lado: 1.1rem;
   }
-  html[data-vuelo="animada"] { --riel: 54px; }
   html { scroll-behavior: smooth; scroll-padding-top: calc(var(--barra) + 1rem); background: var(--fondo); }
   body { font: 400 1.0625rem/1.5 var(--sans); color: var(--tinta); background: var(--fondo); }
   a { color: inherit; }
@@ -51,7 +50,7 @@
   .lang-toggle button[aria-pressed="true"] { color: var(--fondo); background: var(--tinta); }
 
   /* ── ESTRUCTURA ── */
-  main { max-width: calc(1000px + var(--riel) + 2 * var(--lado)); margin: 0 auto; padding: var(--barra) calc(var(--lado) + var(--riel)) 0 var(--lado); }
+  main { max-width: calc(1000px + 2 * var(--lado)); margin: 0 auto; padding: var(--barra) var(--lado) 0; }
   section { padding: clamp(2.5rem, 5vw, 4rem) 0 0; }
   h1 { font-size: clamp(1.8rem, 7.9vw, 4.6rem); line-height: 1.02; letter-spacing: -.03em; }
   h1 span { display: block; }
@@ -112,22 +111,9 @@
   footer .nota { margin-top: .4rem; }
   html:not([data-vuelo="animada"]) .nota { display: none; }
 
-  /* ── COHETE: columna propia, el texto nunca entra en ella ── */
-  #riel { display: none; }
-  html[data-vuelo="animada"] #riel { display: block; position: fixed; z-index: 5; top: var(--barra); bottom: 0; right: max(0px, (100vw - 1240px) / 2); width: var(--riel); overflow: hidden; pointer-events: none; }
-  #riel svg { display: block; width: 100%; height: 100%; }
-  #riel .via { stroke: var(--raya); stroke-width: 1.5; }
-  #riel .hecho { stroke: var(--acento); stroke-width: 2; }
-  #riel .pieza { fill: var(--fondo); stroke: var(--tinta); stroke-width: 1.2; stroke-linejoin: round; }
-  #riel .pieza * { vector-effect: non-scaling-stroke; }
-  #riel .negro { fill: #2b4557; }
-  #riel .vivo { stroke: var(--acento); }
-  #riel .fuego { fill: var(--acento); stroke: none; }
-
   /* móviles pequeños: lo de arriba se aprieta para que siga cabiendo sin bajar */
   @media (max-width: 379px), (max-width: 699px) and (max-height: 700px) {
     :root { --barra: 46px; --lado: .9rem; }
-    html[data-vuelo="animada"] { --riel: 42px; }
     header { padding-top: .6rem; }
     h1 { font-size: min(1.75rem, 7.4vw); white-space: nowrap; }
     .foto { width: 58px; height: 58px; }
@@ -145,7 +131,6 @@
 
   @media (min-width: 700px) {
     :root { --lado: 2rem; }
-    html[data-vuelo="animada"] { --riel: 96px; }
     .foto { width: 150px; height: 150px; }
     .quien { gap: 2rem; }
     header { padding-top: 2.5rem; }
@@ -160,7 +145,6 @@
   }
   @media (min-width: 1000px) {
     :root { --barra: 60px; }
-    html[data-vuelo="animada"] { --riel: 150px; }
     .menu-boton { display: none; }
     .menu { display: contents; }
     .enlaces { display: flex; gap: 1.8rem; }
@@ -172,25 +156,38 @@
     .grande figure { margin: 0; }
   }
 
-  /* ── ORDENADOR: la secuencia grande, en una franja propia a la derecha del texto ── */
-  #vuelo { display: none; }
+  /* ── VUELO: en ordenador, fijo a la derecha del texto ── */
+  #vuelo, .tramo { display: none; }
+  #vuelo canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+  #vuelo.lista canvas { opacity: 1; }
   @media screen and (min-width: 1000px) {
-    html[data-vuelo="animada"][data-escena="grande"] {
-      --riel: 0px; --margen: clamp(2rem, 5vw, 5rem); --columna: min(880px, 60vw);
-      #riel { display: none; }
-      #vuelo { display: block; position: fixed; z-index: -1; top: var(--barra); right: 0; bottom: 0; left: calc(var(--margen) + var(--columna)); overflow: hidden; pointer-events: none; mask-image: linear-gradient(to right, transparent, #000 22%); }
-      #vuelo canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
-      #vuelo.lista canvas { opacity: 1; }
+    html[data-vuelo="animada"] {
+      --columna: min(760px, 53vw); --margen: max(clamp(1.5rem, 4vw, 4rem), (100vw - 1640px) / 2);
+      #vuelo { display: block; position: fixed; z-index: -1; top: var(--barra); right: 0; bottom: 0; left: calc(var(--margen) + var(--columna) + 1rem); overflow: hidden; pointer-events: none; mask-image: linear-gradient(to right, transparent, #000 14%); }
       body { background: none; }
       main { width: var(--columna); max-width: none; margin-left: var(--margen); padding-inline: 0; }
       section { padding-top: max(4rem, 9vh); }
       h1 { font-size: clamp(3rem, 5vw, 4.6rem); }
-      #contacto { min-height: 65vh; }
+      .grande { display: block; }
+      .grande figure { margin-bottom: 1.1rem; }
+      #contacto { display: flex; flex-direction: column; justify-content: center; min-height: 55vh; }
+      footer { padding: 1rem 0 1.5rem; }
     }
   }
-  @media screen and (min-width: 1000px) {
-    html[data-vuelo="animada"][data-escena="grande"] .grande { display: block; }
-    html[data-vuelo="animada"][data-escena="grande"] .grande figure { margin-bottom: 1.1rem; }
+  /* ── VUELO: en móvil y tablet, un tramo de pantalla antes de cada apartado. data-tramos llega cuando el 3D está listo ── */
+  @media screen and (max-width: 999px) {
+    html[data-tramos] {
+      scroll-behavior: auto;
+      body { background: none; }
+      #vuelo { display: block; position: fixed; z-index: -1; left: 0; top: var(--barra); width: 100%; height: calc(100vh - var(--barra)); height: calc(100lvh - var(--barra)); overflow: hidden; pointer-events: none; }
+      .tramo { display: block; height: calc(100vh - var(--barra)); height: calc(100svh - var(--barra)); }
+      main > :is(header, section, footer) { background: var(--fondo); box-shadow: 0 0 0 100vmax var(--fondo); clip-path: inset(0 -100vmax); }
+      main > header { padding-bottom: 1rem; }
+      section { padding-bottom: 1.5rem; }
+      section > * { transition: opacity .4s ease .1s, transform .4s ease .1s; }
+      section.espera > * { opacity: 0; transform: translateY(18px); transition: none; }
+      section.ya > * { transition: none; }
+    }
   }
   @media (max-width: 339px) {
     header { padding-top: .4rem; }
@@ -206,32 +203,21 @@
     .destacado { padding: .9rem 1.2rem; }
     header .acciones { margin-top: 1rem; }
   }
-  /* móvil y tablet: el cohete va de fondo, detrás del contenido, en vez de en una franja lateral */
-  @media screen and (max-width: 999px) {
-    html[data-vuelo="animada"] {
-      --riel: 0px;
-      body { background: none; }
-      /* no subir de .15: el texto gris y el verde bajarían del contraste AA sobre las líneas del dibujo */
-      #riel { z-index: -1; left: 0; right: 0; width: auto; bottom: auto; height: calc(100vh - var(--barra)); height: calc(100lvh - var(--barra)); opacity: .14; }
-      #riel line { display: none; }
-      #riel .pieza { stroke-width: 2.2; }
-    }
-  }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  @media print { nav, #riel, #vuelo, .nota { display: none !important; } }
+  @media print { nav, #vuelo, .tramo, .nota { display: none !important; } }
 </style>
 <!-- El modo se decide antes de pintar para que la página no salte. Sin JavaScript queda la página clara, sin cohete -->
 <script>
 (function () {
   var pedido = new URLSearchParams(location.search).get('vuelo'), guardado;
   try { guardado = localStorage.getItem('cv-vuelo'); } catch (e) {}
-  document.documentElement.dataset.vuelo = (pedido || (guardado === 'no' ? 'sin' : '')) === 'sin' ? 'sin' : 'animada';
-  // en ordenador, la secuencia grande; en móvil, con movimiento reducido o ahorro de datos, el cohete pequeño
-  document.documentElement.dataset.escena = matchMedia('(min-width: 1000px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection && navigator.connection.saveData) ? 'grande' : 'riel';
+  // con movimiento reducido, nunca; con ahorro de datos o si se quitó antes, solo si se pide
+  var quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, ahorro = navigator.connection && navigator.connection.saveData;
+  document.documentElement.dataset.vuelo = quieto || pedido === 'sin' || (pedido !== 'animada' && (guardado === 'no' || ahorro)) ? 'sin' : 'animada';
 })();
 </script>
 <script type="importmap">{ "imports": { "three": "./vuelo/vendor/three/three.module.min.js" } }</script>
-<script type="module" src="cohete.js"></script>
+<script type="module" src="vuelo/vuelo.js"></script>
 </head>
 <body>
 
@@ -248,7 +234,6 @@
   </div>
 </nav>
 
-<div id="riel" aria-hidden="true"></div>
 <div id="vuelo" aria-hidden="true"></div>
 
 <main>
@@ -270,6 +255,7 @@
       </div>
   </header>
 
+  <div class="tramo" aria-hidden="true"></div>
   <section id="proyectos">
     <h2><span data-en="Projects">Proyectos</span></h2>
     <article class="proyecto grande">
@@ -303,6 +289,7 @@
     </div>
   </section>
 
+  <div class="tramo" aria-hidden="true"></div>
   <section id="skills">
     <h2><span data-en="Tools">Herramientas</span></h2>
     <div class="grupo"><h3><span data-en="Remote sensing">Teledetección</span></h3><ul class="etiquetas"><li>Google Earth Engine</li><li>Sentinel-1 & 2</li><li>Landsat</li></ul></div>
@@ -312,6 +299,7 @@
     <div class="grupo"><h3><span data-en="Methods">Métodos</span></h3><ul class="etiquetas"><li><span data-en="Multitemporal analysis">Análisis multitemporal</span></li><li><span data-en="Time series">Series temporales</span></li><li><span data-en="Habitat selection">Selección de hábitat</span></li></ul></div>
   </section>
 
+  <div class="tramo" aria-hidden="true"></div>
   <section id="formacion">
     <h2><span data-en="Education">Formación</span></h2>
     <h3><span data-en="Bachelor&#x27;s Degree in Geospatial Information Technologies Engineering">Grado en Ingeniería de las Tecnologías de la Información Geoespacial</span></h3>
@@ -322,6 +310,7 @@
     <div class="logos"><img src="logo_leyen.webp" width="303" height="120" alt="Universidad Politécnica de Madrid"><img src="logo.webp" width="108" height="120" alt="ETSI Topografía, Geodesia y Cartografía"></div>
   </section>
 
+  <div class="tramo" aria-hidden="true"></div>
   <section id="experiencia">
     <h2><span data-en="Experience">Experiencia</span></h2>
     <h3><span data-en="Waiter and lifeguard">Camarero y socorrista</span></h3>
@@ -336,6 +325,7 @@
     </dl>
   </section>
 
+  <div class="tramo" aria-hidden="true"></div>
   <section id="contacto">
     <h2><span data-en="Let&#x27;s talk">¿Hablamos?</span></h2>
     <p><span data-en="If you work in Earth Observation or GIS, get in touch.">Si trabajas en Observación de la Tierra o GIS, escríbeme.</span></p>
